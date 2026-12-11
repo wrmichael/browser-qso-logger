@@ -1,0 +1,1 @@
+{"description":"Generic amateur radio QSO logger that runs entirely in the browser (client-side SQLite).","name":"browser-qso-logger","private":true,"scripts":{"serve":"python3 -m http.server 8000","test":"node tests/run-tests.mjs"},"type":"module","version":"1.0.0"}

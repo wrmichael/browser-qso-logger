@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser QSO Logger</title>
+<meta name="description" content="A generic amateur radio QSO logger that runs entirely in your browser. Your log is stored locally in a client-side SQLite database.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <h1>Browser QSO Logger</h1>
+  <p class="tagline">A generic amateur radio logbook that runs entirely in your browser.</p>
+</header>
+
+<div class="warning" role="note">
+  <strong>Your log lives in this browser, on this device.</strong>
+  QSOs are stored in a local SQLite database (in IndexedDB) — nothing is
+  sent to a server. That also means clearing this site's browser data, or
+  losing the device, can erase the log. Export an ADIF or JSON backup
+  regularly and keep it somewhere safe.
+</div>
+
+<p id="status" class="status" role="status" aria-live="polite">Loading database…</p>
+
+<main>
+  <section aria-labelledby="log-heading">
+    <h2 id="log-heading">Log a QSO</h2>
+    <form id="qso-form">
+      <input type="hidden" id="f-id">
+      <div class="grid">
+        <label>Callsign *
+          <span class="inline">
+            <input id="f-callsign" name="callsign" required autocomplete="off"
+                   autocapitalize="characters" spellcheck="false" placeholder="W1AW">
+            <button type="button" id="qrz-lookup-btn" title="Look up this callsign on QRZ using your own QRZ account">QRZ lookup</button>
+          </span>
+        </label>
+        <label>Date (UTC) *
+          <input id="f-qso_date" name="qso_date" type="date" required>
+        </label>
+        <label>Time (UTC)
+          <span class="inline">
+            <input id="f-time_utc" name="time_utc" type="time" step="1">
+            <button type="button" id="now-btn">Now</button>
+          </span>
+        </label>
+        <label>Band
+          <input id="f-band" name="band" list="band-list" autocomplete="off" placeholder="20M">
+          <datalist id="band-list">
+            <option value="160M"></option><option value="80M"></option>
+            <option value="60M"></option><option value="40M"></option>
+            <option value="30M"></option><option value="20M"></option>
+            <option value="17M"></option><option value="15M"></option>
+            <option value="12M"></option><option value="10M"></option>
+            <option value="6M"></option><option value="2M"></option>
+            <option value="70CM"></option>
+          </datalist>
+        </label>
+        <label>Frequency (MHz)
+          <input id="f-freq_mhz" name="freq_mhz" type="number" step="any" min="0" inputmode="decimal" placeholder="14.074">
+        </label>
+        <label>Mode
+          <input id="f-mode" name="mode" list="mode-list" autocomplete="off" placeholder="CW">
+          <datalist id="mode-list">
+            <option value="CW"></option><option value="SSB"></option>
+            <option value="FT8"></option><option value="FT4"></option>
+            <option value="RTTY"></option><option value="PSK31"></option>
+            <option value="FM"></option><option value="AM"></option>
+            <option value="SSTV"></option><option value="DATA"></option>
+          </datalist>
+        </label>
+        <label>RST sent
+          <input id="f-rst_sent" name="rst_sent" autocomplete="off" placeholder="599">
+        </label>
+        <label>RST received
+          <input id="f-rst_rcvd" name="rst_rcvd" autocomplete="off" placeholder="599">
+        </label>
+        <label>Name
+          <input id="f-name" name="name" autocomplete="off">
+        </label>
+        <label>QTH
+          <input id="f-qth" name="qth" autocomplete="off">
+        </label>
+        <label>State / province
+          <input id="f-state" name="state" autocomplete="off" autocapitalize="characters" placeholder="IN">
+        </label>
+        <label>Country
+          <input id="f-country" name="country" autocomplete="off">
+        </label>
+        <label>County
+          <input id="f-county" name="county" autocomplete="off">
+        </label>
+        <label>Grid
+          <input id="f-grid" name="grid" autocomplete="off" placeholder="EM79">
+        </label>
+        <label>Power (W)
+          <input id="f-power_w" name="power_w" type="number" step="any" min="0" inputmode="decimal" placeholder="5">
+        </label>
+        <label>Station callsign
+          <input id="f-station_callsign" name="station_callsign" autocomplete="off"
+                 autocapitalize="characters" spellcheck="false">
+        </label>
+        <label class="wide">Comment
+          <input id="f-comment" name="comment" autocomplete="off">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit" id="save-btn" class="primary">Save QSO</button>
+        <button type="button" id="clear-btn">Clear form</button>
+        <span id="editing-note" class="muted" hidden>Editing an existing QSO — Save will update it.</span>
+      </div>
+    </form>
+
+    <details id="qrz-box">
+      <summary>QRZ lookup settings (optional, your own account)</summary>
+      <p class="muted">
+        Lookups go directly from your browser to QRZ using
+        <em>your own</em> QRZ username and password. The password is kept in
+        memory for this page session only — it is never stored in the
+        database, localStorage, or anywhere else. The username may be
+        remembered on this device. Full QRZ XML data requires a QRZ XML
+        subscription on your account; the logger works fine without QRZ.
+      </p>
+      <div class="grid">
+        <label>QRZ username
+          <input id="qrz-username" autocomplete="username" spellcheck="false">
+        </label>
+        <label>QRZ password
+          <input id="qrz-password" type="password" autocomplete="current-password">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="qrz-forget-btn">Forget QRZ session</button>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="list-heading">
+    <h2 id="list-heading">Logbook <span id="qso-count" class="muted"></span></h2>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search callsign, name, QTH, country, comment…" aria-label="Search QSOs">
+      <select id="filter-band" aria-label="Filter by band"><option value="">All bands</option></select>
+      <select id="filter-mode" aria-label="Filter by mode"><option value="">All modes</option></select>
+    </div>
+    <div class="table-wrap">
+      <table id="qso-table">
+        <thead>
+          <tr>
+            <th>Date</th><th>UTC</th><th>Callsign</th><th>Band</th><th>Freq</th>
+            <th>Mode</th><th>RST S/R</th><th>Name</th><th>QTH</th><th>State</th>
+            <th>Country</th><th>Grid</th><th>Power</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="qso-rows"></tbody>
+      </table>
+      <p id="empty-note" class="muted" hidden>No QSOs yet. Log one above, or import an ADIF file below.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="data-heading">
+    <h2 id="data-heading">Import, export &amp; backup</h2>
+    <div class="actions wrap">
+      <label class="file-btn">
+        Import ADIF…
+        <input id="import-adif" type="file" accept=".adi,.adif,.txt" hidden>
+      </label>
+      <button type="button" id="export-adif-btn">Export ADIF</button>
+      <button type="button" id="export-json-btn">Download JSON backup</button>
+      <label class="file-btn">
+        Restore JSON backup…
+        <input id="import-json" type="file" accept=".json,application/json" hidden>
+      </label>
+    </div>
+    <p class="muted">
+      ADIF import preserves fields this logger doesn't use, so they come
+      back out on export. Exact duplicates (same callsign, date, time, band
+      and mode) are skipped and reported. JSON restore merges into the
+      current log with the same duplicate check — delete all QSOs first if
+      you want a clean replace.
+    </p>
+    <details>
+      <summary>Defaults</summary>
+      <div class="grid">
+        <label>Your station callsign
+          <input id="s-station_callsign" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </label>
+        <label>Default mode
+          <input id="s-mode" autocomplete="off" placeholder="CW">
+        </label>
+        <label>Default RST
+          <input id="s-rst" autocomplete="off" placeholder="599">
+        </label>
+        <label>Default power (W)
+          <input id="s-power_w" type="number" step="any" min="0" inputmode="decimal" placeholder="5">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="save-settings-btn">Save defaults</button>
+      </div>
+    </details>
+    <details class="danger">
+      <summary>Danger zone</summary>
+      <p class="muted">Deleting all QSOs cannot be undone. Export a backup first.</p>
+      <button type="button" id="delete-all-btn" class="danger-btn">Delete all QSOs</button>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p class="muted">
+    Browser QSO Logger — a generic, local-first logbook. Database engine:
+    SQLite (wa-sqlite WebAssembly build, loaded from CDN). Your log data
+    stays in this browser unless you export it.
+  </p>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
