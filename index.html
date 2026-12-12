@@ -6,6 +6,14 @@
 <title>Browser QSO Logger</title>
 <meta name="description" content="A generic amateur radio QSO logger that runs entirely in your browser. Your log is stored locally in a client-side SQLite database.">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a5fb4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QSO Logger">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 </head>
 <body>
 <header>
@@ -19,6 +27,8 @@
   sent to a server. That also means clearing this site's browser data, or
   losing the device, can erase the log. Export an ADIF or JSON backup
   regularly and keep it somewhere safe.
+  <p id="storage-note" class="storage-note"></p>
+  <button type="button" id="persist-btn" hidden>Protect log storage</button>
 </div>
 
 <p id="status" class="status" role="status" aria-live="polite">Loading database…</p>

@@ -9,6 +9,10 @@ import {
   QSO_FIELDS, normalizeQso, bandFromFreq, parseAdif, exportAdif,
 } from './adif.js';
 import { QrzClient } from './qrz.js';
+import {
+  isStandalone, storageNote, persistedStatus, canRequestPersist,
+  requestPersist,
+} from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $('status');
@@ -345,10 +349,38 @@ function wireEvents() {
 }
 
 // ---------------------------------------------------------------------------
+// Storage protection (install / persistence status)
+// ---------------------------------------------------------------------------
+
+async function refreshStorageNote() {
+  const persisted = await persistedStatus();
+  $('storage-note').textContent = storageNote({
+    standalone: isStandalone(),
+    persisted,
+  });
+  // Offer the request only when it can change something. It is behind a
+  // button because some browsers prompt for permission.
+  $('persist-btn').hidden = !(persisted === false && canRequestPersist());
+}
+
+function wireStorageNote() {
+  $('persist-btn').addEventListener('click', async () => {
+    const granted = await requestPersist();
+    await refreshStorageNote();
+    setStatus(granted
+      ? 'Storage protection is on for this log.'
+      : 'The browser did not grant storage protection. Keep exporting ' +
+        'ADIF or JSON backups after logging.');
+  });
+  refreshStorageNote();
+}
+
+// ---------------------------------------------------------------------------
 // Startup
 // ---------------------------------------------------------------------------
 
 async function init() {
+  wireStorageNote();
   try {
     db = await LogbookDb.open();
   } catch (err) {

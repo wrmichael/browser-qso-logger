@@ -22,6 +22,10 @@ your device unless you export it.
 - Optional **QRZ XML lookup** using your own QRZ account (see below).
 - Responsive layout for phone and desktop; light/dark follows your
   system setting.
+- Installable as a Home Screen / desktop web app (install manifest and
+  icons included), with an in-app note showing whether you are running
+  in a browser tab or the installed app and whether the browser has
+  marked the log's storage as persistent.
 
 ## Privacy and storage — read this
 
@@ -30,6 +34,17 @@ your device unless you export it.
 - **Clearing site data / browser storage can erase your log.** So can
   losing the device. Browsers may also evict storage for sites you
   haven't visited in a long time, especially on iOS.
+- **iPhone/iPad:** a Safari tab's storage can be deleted after seven
+  days of Safari use without interacting with the site. Adding the
+  logger to the Home Screen (Share → Add to Home Screen) makes it a
+  proper web app, which is exempt from that cap — but the installed
+  app's log is **separate** from the Safari tab's log. Export an ADIF
+  or JSON backup from the tab first, then import it in the installed
+  app; QSOs do not move across by themselves.
+- The warning box at the top of the page reports the current storage
+  protection status, and offers a **Protect log storage** button
+  (the browser's persistent-storage request) when protection is off
+  and the browser supports asking.
 - The log does **not** sync between devices or browsers. A log started
   on your phone is not visible on your desktop.
 - Export an ADIF file or JSON backup regularly and keep it somewhere
@@ -60,7 +75,8 @@ your device unless you export it.
 
 ## How it works / dependencies
 
-- Static files only: `index.html`, `css/`, `js/`. No build step, no
+- Static files only: `index.html`, `css/`, `js/`,
+  `manifest.webmanifest`, `icons/`. No build step, no
   server code, no custom response headers — suitable for GitHub Pages
   or any static host.
 - Database engine: [wa-sqlite](https://github.com/rhashimoto/wa-sqlite)
@@ -84,8 +100,8 @@ your device unless you export it.
 
 1. Create a new public repository (for example `browser-qso-logger`).
 2. Push the contents of this folder to the repository root:
-   `index.html`, `css/`, `js/`, `tests/`, `README.md`, `package.json`,
-   `.nojekyll`, `.gitignore`.
+   `index.html`, `css/`, `js/`, `icons/`, `manifest.webmanifest`,
+   `tests/`, `README.md`, `package.json`, `.nojekyll`, `.gitignore`.
 3. In the repository, go to **Settings → Pages** and set the source to
    the `main` branch, root folder.
 4. After a minute the logger is live at

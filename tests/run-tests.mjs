@@ -9,6 +9,10 @@ import {
 import {
   parseQrzSession, parseQrzCallsign, explainQrzError, QrzClient,
 } from '../js/qrz.js';
+import {
+  isStandalone, storageNote, persistedStatus, canRequestPersist,
+  requestPersist,
+} from '../js/storage.js';
 
 let passed = 0;
 let failed = 0;
@@ -212,6 +216,45 @@ await test('QRZ client: no credentials gives a clear message', async () => {
   const result = await client.lookup('W1AW');
   assert.equal(result.found, false);
   assert.match(result.message, /your own QRZ username and password/);
+});
+
+await test('storage: standalone detection (display-mode and iOS flag)', () => {
+  assert.equal(isStandalone({
+    matchMedia: () => ({ matches: true }), navigator: {},
+  }), true);
+  assert.equal(isStandalone({
+    matchMedia: () => ({ matches: false }), navigator: { standalone: true },
+  }), true);
+  assert.equal(isStandalone({
+    matchMedia: () => ({ matches: false }), navigator: {},
+  }), false);
+  assert.equal(isStandalone({ navigator: {} }), false);
+});
+
+await test('storage: note warns tab and installed logs are separate', () => {
+  assert.match(storageNote({ standalone: false, persisted: false }),
+    /own separate log/);
+  assert.match(storageNote({ standalone: false, persisted: false }),
+    /seven days/);
+  assert.match(storageNote({ standalone: true, persisted: true }),
+    /separate from any log in a browser tab/);
+  assert.match(storageNote({ standalone: true, persisted: true }),
+    /Storage protection: on/);
+  assert.match(storageNote({ standalone: false, persisted: null }),
+    /Storage protection: unknown/);
+});
+
+await test('storage: persisted/request wrappers tolerate missing API', async () => {
+  assert.equal(await persistedStatus({}), null);
+  assert.equal(canRequestPersist({}), false);
+  assert.equal(await requestPersist({}), false);
+  const nav = { storage: {
+    persisted: async () => true,
+    persist: async () => true,
+  } };
+  assert.equal(await persistedStatus(nav), true);
+  assert.equal(canRequestPersist(nav), true);
+  assert.equal(await requestPersist(nav), true);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
